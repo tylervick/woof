@@ -21,6 +21,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#  if TARGET_OS_IOS
+#include <CoreFoundation/CoreFoundation.h>
+static const char *GetBundleResourcePath(void)
+{
+    static char path[4096];
+    CFURLRef url = CFBundleCopyResourcesDirectoryURL(CFBundleGetMainBundle());
+    if (url)
+    {
+        CFURLGetFileSystemRepresentation(url, true, (UInt8 *)path, sizeof(path));
+        CFRelease(url);
+        return path;
+    }
+    return NULL;
+}
+#  endif
+#endif
 
 #include "d_iwad.h"
 #include "i_system.h"
@@ -576,6 +594,15 @@ void BuildIWADDirList(void)
 
     // Look in the current directory.  Doom always does this.
     array_push(iwad_dirs, ".");
+
+#if defined(__APPLE__) && TARGET_OS_IOS
+    // On iOS, also search the app bundle's resources directory.
+    const char *bundle_res = GetBundleResourcePath();
+    if (bundle_res != NULL)
+    {
+        array_push(iwad_dirs, bundle_res);
+    }
+#endif
 
     // Next check the directory where the executable is located. This might
     // be different from the current directory.

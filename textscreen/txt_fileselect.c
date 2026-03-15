@@ -19,6 +19,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 
 #include "doomkeys.h"
 
@@ -546,6 +549,20 @@ char *TXT_SelectFile(const char *window_title, const char **extensions)
     free(applescript);
 
     return result;
+}
+
+#elif defined(__APPLE__) && TARGET_OS_IOS
+
+int TXT_CanSelectFiles(void)
+{
+    return 0;
+}
+
+char *TXT_SelectFile(const char *window_title, const char **extensions)
+{
+    (void)window_title;
+    (void)extensions;
+    return NULL;
 }
 
 #else

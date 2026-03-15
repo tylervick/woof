@@ -13,6 +13,10 @@
 
 #include "midiout.h"
 
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
+
 #include <stdlib.h>
 
 #include "config.h"
@@ -376,7 +380,7 @@ void MIDI_CloseDevice(void)
 //---------------------------------------------------------
 //    CoreMIDI and DLS Synth
 //---------------------------------------------------------
-#elif defined(__APPLE__)
+#elif defined(__APPLE__) && TARGET_OS_OSX
 
 #include <AudioToolbox/AudioToolbox.h>
 #include <AudioUnit/AudioUnit.h>

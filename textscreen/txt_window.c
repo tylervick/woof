@@ -16,6 +16,9 @@
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 
 #include "doomkeys.h"
 
@@ -525,6 +528,13 @@ void TXT_SetWindowHelpURL(txt_window_t *window, const char *help_url)
 void TXT_OpenURL(const char *url)
 {
     ShellExecute(NULL, "open", url, NULL, NULL, SW_SHOWNORMAL);
+}
+
+#elif defined(__APPLE__) && TARGET_OS_IOS
+
+void TXT_OpenURL(const char *url)
+{
+    (void)url;
 }
 
 #else

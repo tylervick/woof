@@ -202,6 +202,15 @@ add_executable(woof ${WOOF_SOURCES})
 target_woof_settings(woof)
 target_include_directories(woof PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/../")
 
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    configure_file(Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
+    set_target_properties(woof PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.tylervick.woof"
+    )
+endif()
+
 if(WIN32)
     # Stamp out and compile resource file on Windows.
     configure_file(resource.rc.in "${CMAKE_CURRENT_BINARY_DIR}/resource.rc")
@@ -252,7 +261,7 @@ if(WIN32)
     target_link_libraries(woof PRIVATE winmm shlwapi)
 endif()
 
-if(APPLE)
+if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_link_libraries(
       woof
       PRIVATE -Wl,-framework,AudioToolbox -Wl,-framework,AudioUnit
@@ -325,20 +334,22 @@ if(WIN32)
     list(APPEND SETUP_SOURCES "${CMAKE_CURRENT_BINARY_DIR}/setup-res.rc")
 endif()
 
-add_executable(woof-setup WIN32 ${SETUP_SOURCES})
-target_woof_settings(woof-setup)
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    add_executable(woof-setup WIN32 ${SETUP_SOURCES})
+    target_woof_settings(woof-setup)
 
-target_include_directories(woof-setup PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/../")
-target_link_libraries(
-  woof-setup
-  PRIVATE SDL3::SDL3
-          textscreen
-          setup
-          netlib
-)
+    target_include_directories(woof-setup PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/../")
+    target_link_libraries(
+      woof-setup
+      PRIVATE SDL3::SDL3
+              textscreen
+              setup
+              netlib
+    )
 
-if(MSVC)
-    target_link_options(woof-setup PRIVATE "/MANIFEST:NO")
+    if(MSVC)
+        target_link_options(woof-setup PRIVATE "/MANIFEST:NO")
+    endif()
 endif()
 
 # Base file
@@ -353,22 +364,24 @@ if(MSVC OR APPLE)
     )
 endif()
 
-# Install
-#
-# Files to package in our distribution.
-if(WIN32)
-    if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.21 AND NOT VCPKG_TOOLCHAIN)
-        install(
-            TARGETS woof woof-setup
-            RUNTIME_DEPENDENCIES 
-                PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
-                POST_EXCLUDE_REGEXES ".*system32/.*\\.dll"
-                DIRECTORIES $<TARGET_FILE_DIR:woof> $ENV{PATH}
-            RUNTIME DESTINATION .
-        )
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    # Install
+    #
+    # Files to package in our distribution.
+    if(WIN32)
+        if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.21 AND NOT VCPKG_TOOLCHAIN)
+            install(
+                TARGETS woof woof-setup
+                RUNTIME_DEPENDENCIES
+                    PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
+                    POST_EXCLUDE_REGEXES ".*system32/.*\\.dll"
+                    DIRECTORIES $<TARGET_FILE_DIR:woof> $ENV{PATH}
+                RUNTIME DESTINATION .
+            )
+        else()
+            install(TARGETS woof woof-setup RUNTIME DESTINATION .)
+        endif()
     else()
-        install(TARGETS woof woof-setup RUNTIME DESTINATION .)
+        install(TARGETS woof woof-setup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
     endif()
-else()
-    install(TARGETS woof woof-setup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
