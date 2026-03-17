@@ -160,6 +160,13 @@ void I_ReadGyro(void)
 
 void I_UpdateGamepad(evtype_t type, boolean axis_buttons)
 {
+#if TARGET_OS_IOS
+    // No physical gamepad: don't poll SDL (returns zeros) and overwrite touch input.
+    if (!gamepad)
+    {
+        return;
+    }
+#endif
     static event_t ev;
 
     ev.type = type;
@@ -242,7 +249,12 @@ static void UpdateGamepadButtonState(unsigned int button, boolean on)
 
 boolean I_UseGamepad(void)
 {
+#if TARGET_OS_IOS
+    extern boolean ios_touch_active;
+    return (gamepad != NULL) || ios_touch_active;
+#else
     return (gamepad != NULL);
+#endif
 }
 
 boolean I_GyroSupported(void)
@@ -1131,3 +1143,79 @@ void I_BindKeyboardVariables(void)
 {
     BIND_BOOL(vanilla_keyboard_mapping, false, "Vanilla keyboard mapping");
 }
+
+#if TARGET_OS_IOS
+
+#include "WoofBridge.h"
+#include "i_gamepad.h"
+
+boolean ios_touch_active = false;
+
+// Static axis state: updated by move/look independently, always posted together.
+static struct
+{
+    int32_t lx, ly; // Left stick (strafe, forward)
+} ios_axes;
+
+void IOS_PostMoveInput(float x, float y)
+{
+    if (!ios_touch_active)
+    {
+        ios_touch_active = true;
+        I_ResetGamepad();
+    }
+    static event_t ev;
+    ev.type = ev_joystick;
+    ios_axes.lx = (int32_t)(x * 32767.0f);
+    ios_axes.ly = (int32_t)(y * 32767.0f);
+    ev.data1.i = ios_axes.lx;
+    ev.data2.i = ios_axes.ly;
+    ev.data3.i = 0;
+    ev.data4.i = 0;
+    D_PostEvent(&ev);
+}
+
+void IOS_PostLookInput(float dx, float dy)
+{
+    // Right-zone free-look: use mouse events (delta-based, matches Doom mouse look)
+    static event_t ev;
+    ev.type = ev_mouse;
+    ev.data1.f = dx;
+    ev.data2.f = dy;
+    ev.data3.f = 0;
+    D_PostEvent(&ev);
+}
+
+int IOS_IsGameplay(void)
+{
+    extern gamestate_t gamestate;
+    extern boolean menuactive;
+    return (gamestate == GS_LEVEL && !menuactive) ? 1 : 0;
+}
+
+int IOS_DebugGameState(void)
+{
+    extern gamestate_t gamestate;
+    return (int)gamestate;
+}
+
+int IOS_DebugMenuActive(void)
+{
+    extern boolean menuactive;
+    return menuactive ? 1 : 0;
+}
+
+void IOS_PostButtonEvent(int button, int pressed)
+{
+    if (!ios_touch_active)
+    {
+        ios_touch_active = true;
+        I_ResetGamepad();
+    }
+    static event_t ev;
+    ev.type = pressed ? ev_joyb_down : ev_joyb_up;
+    ev.data1.i = button;
+    D_PostEvent(&ev);
+}
+
+#endif // TARGET_OS_IOS

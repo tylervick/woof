@@ -198,11 +198,20 @@ set(WOOF_SOURCES
 )
 
 # Standard target definition
-add_executable(woof ${WOOF_SOURCES})
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND WOOF_BUILD_STATIC)
+    add_library(woof STATIC ${WOOF_SOURCES})
+else()
+    add_executable(woof ${WOOF_SOURCES})
+endif()
 target_woof_settings(woof)
 target_include_directories(woof PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/../")
 
-if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND WOOF_BUILD_STATIC)
+    # ios/ contains WoofBridge.h, included from i_video.c via TARGET_OS_IOS guard
+    target_include_directories(woof PRIVATE "${CMAKE_SOURCE_DIR}/ios")
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT WOOF_BUILD_STATIC)
     configure_file(Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
     set_target_properties(woof PROPERTIES
         MACOSX_BUNDLE TRUE

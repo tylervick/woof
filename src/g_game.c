@@ -23,6 +23,10 @@
 #include <string.h>
 #include <time.h>
 
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
+
 #include "am_map.h"
 #include "config.h"
 #include "d_event.h"
@@ -5019,7 +5023,11 @@ void G_BindGameInputVariables(void)
   BIND_BOOL(autorun, true, "Always run");
   BIND_BOOL_GENERAL(dclick_use, true, "Double-click acts as use-button");
   BIND_BOOL(novert, true, "Disable vertical mouse movement");
+#if defined(__APPLE__) && TARGET_OS_IOS
+  BIND_BOOL_GENERAL(freelook, true, "Free look");
+#else
   BIND_BOOL_GENERAL(freelook, false, "Free look");
+#endif
   M_BindBool("direct_vertical_aiming", &default_direct_vertical_aiming, &direct_vertical_aiming,
              false, ss_gen, wad_no, "Direct vertical aiming");
 }
