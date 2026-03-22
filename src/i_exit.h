@@ -20,6 +20,10 @@
 
 #include "doomtype.h"
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 typedef enum
 {
     exit_priority_first,
@@ -38,7 +42,13 @@ void I_AtExitPrio(atexit_func_t func, boolean run_if_error, const char *name,
 
 void I_AtSignal(atexit_func_t func);
 
+#if TARGET_OS_IOS
+void I_SafeExit(int rc);
+int IOS_IsExitRequested(void);
+void IOS_ResetExitFlag(void);
+#else
 NORETURN void I_SafeExit(int rc);
+#endif
 
 void I_Signal(void);
 

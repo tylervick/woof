@@ -17,6 +17,44 @@
 //
 //-----------------------------------------------------------------------------
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
+#if TARGET_OS_IOS
+
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+
+#include <locale.h>
+
+#include "config.h"
+#include "i_exit.h"
+#include "i_printf.h"
+#include "m_argv.h"
+
+void D_DoomMain(void);
+
+void WoofStartGame(void)
+{
+    SDL_SetMainReady();
+
+    myargc = 1;
+    static char *ios_argv[] = {"woof", NULL};
+    myargv = ios_argv;
+
+    setlocale(LC_TIME, "");
+    I_Printf(VB_ALWAYS, "%s\n", PROJECT_STRING);
+    I_Signal();
+
+    IOS_ResetExitFlag();
+    D_DoomMain();
+    // Returns after game loop breaks on iOS
+}
+
+#else // !TARGET_OS_IOS
+
 #include <SDL3/SDL_main.h>
 
 #include <stdlib.h>
@@ -26,12 +64,6 @@
 #include "i_exit.h"
 #include "i_printf.h"
 #include "m_argv.h"
-
-//
-// D_DoomMain()
-// Not a globally visible function, just included for source reference,
-// calls all startup code, parses command line options.
-//
 
 void D_DoomMain(void);
 
@@ -63,6 +95,8 @@ int main(int argc, char **argv)
 
    return 0;
 }
+
+#endif // TARGET_OS_IOS
 
 //----------------------------------------------------------------------------
 //

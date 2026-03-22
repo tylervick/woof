@@ -24,6 +24,10 @@
 #include <ctype.h>
 #endif
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -2444,7 +2448,11 @@ void D_DoomMain(void)
 
   D_StartGameLoop();
 
+#if TARGET_OS_IOS
+  while (!IOS_IsExitRequested())
+#else
   for (;;)
+#endif
     {
       // frame syncronous IO operations
       I_StartFrame ();

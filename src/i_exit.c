@@ -18,8 +18,16 @@
 #include <signal.h>
 #include <stdlib.h>
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 #include "i_exit.h"
 #include "i_printf.h"
+
+#if TARGET_OS_IOS
+static volatile boolean ios_exit_requested = false;
+#endif
 
 typedef struct atexit_listentry_s
 {
@@ -72,8 +80,25 @@ void I_SafeExit(int rc)
         }
     }
 
+#if TARGET_OS_IOS
+    exit_priority = 0;
+    ios_exit_requested = true;
+#else
     exit(rc);
+#endif
 }
+
+#if TARGET_OS_IOS
+int IOS_IsExitRequested(void)
+{
+    return ios_exit_requested;
+}
+
+void IOS_ResetExitFlag(void)
+{
+    ios_exit_requested = false;
+}
+#endif
 
 // Schedule a function to be called when the program receives a signal.
 

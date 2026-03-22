@@ -1715,6 +1715,10 @@ void I_InitGraphics(void)
         I_Error("Failed to initialize video: %s", SDL_GetError());
     }
 
+#if TARGET_OS_IOS
+    SDL_SetiOSEventPump(true);
+#endif
+
     I_AtExit(I_ShutdownGraphics, true);
 
     I_InitVideoParms();
@@ -1733,6 +1737,10 @@ void I_InitGraphics(void)
 
 void I_QuitVideo(void)
 {
+#if TARGET_OS_IOS
+    SDL_SetiOSEventPump(false);
+#endif
+
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
 
     SDL_Quit();
