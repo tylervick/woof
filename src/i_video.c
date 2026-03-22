@@ -491,6 +491,8 @@ void I_ToggleVsync(void)
     UpdateLimiter();
 }
 
+static void UpdateMouseMenu(void);
+
 static void ProcessEvent(SDL_Event *ev)
 {
     switch (ev->type)
@@ -514,6 +516,13 @@ static void ProcessEvent(SDL_Event *ev)
         case SDL_EVENT_MOUSE_WHEEL:
             if (window_focused)
             {
+                // On touch screens there is no hover/motion before a click,
+                // so update the menu cursor position from the current SDL
+                // mouse state before processing the button event.
+                if (menuactive && ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+                {
+                    UpdateMouseMenu();
+                }
                 I_HandleMouseEvent(ev);
             }
             break;
@@ -590,6 +599,12 @@ static void UpdateMouseMenu(void)
     static event_t ev = {.type = ev_mouse_state};
     float x, y;
     SDL_GetMouseState(&x, &y);
+
+    // SDL_GetMouseState returns points; SDL_GetRenderLogicalPresentationRect
+    // returns pixels.  Scale mouse coordinates to match on high-DPI displays.
+    float pixel_density = SDL_GetWindowPixelDensity(screen);
+    x *= pixel_density;
+    y *= pixel_density;
 
     SDL_FRect rect;
     SDL_GetRenderLogicalPresentationRect(renderer, &rect);

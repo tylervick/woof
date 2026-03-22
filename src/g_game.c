@@ -741,6 +741,21 @@ void G_BuildTiccmd(ticcmd_t* cmd)
     forward += G_CarryVert(mousevert);
   }
 
+#if defined(__APPLE__) && TARGET_OS_IOS
+  // iOS virtual stick: read persistent touch values directly (no deadzone/curve)
+  {
+    extern boolean ios_touch_active;
+    if (ios_touch_active)
+    {
+      float tx, ty;
+      extern void IOS_GetMoveInput(float *x, float *y);
+      IOS_GetMoveInput(&tx, &ty);
+      side += (int)(tx * sidemove[speed]);
+      forward -= (int)(ty * forwardmove[speed]);
+    }
+  }
+#endif
+
   // Update/reset
 
   if (angle)

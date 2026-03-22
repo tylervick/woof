@@ -1151,11 +1151,11 @@ void I_BindKeyboardVariables(void)
 
 boolean ios_touch_active = false;
 
-// Static axis state: updated by move/look independently, always posted together.
-static struct
-{
-    int32_t lx, ly; // Left stick (strafe, forward)
-} ios_axes;
+// Persistent touch-stick values: written by IOS_PostMoveInput, read by
+// G_BuildTiccmd every tic.  Unlike the gamepad pipeline these are NOT
+// zeroed by I_ResetGamepadAxes, so holding the stick still keeps moving.
+static float ios_move_x = 0.0f;
+static float ios_move_y = 0.0f;
 
 void IOS_PostMoveInput(float x, float y)
 {
@@ -1164,15 +1164,14 @@ void IOS_PostMoveInput(float x, float y)
         ios_touch_active = true;
         I_ResetGamepad();
     }
-    static event_t ev;
-    ev.type = ev_joystick;
-    ios_axes.lx = (int32_t)(x * 32767.0f);
-    ios_axes.ly = (int32_t)(y * 32767.0f);
-    ev.data1.i = ios_axes.lx;
-    ev.data2.i = ios_axes.ly;
-    ev.data3.i = 0;
-    ev.data4.i = 0;
-    D_PostEvent(&ev);
+    ios_move_x = x;
+    ios_move_y = y;
+}
+
+void IOS_GetMoveInput(float *x, float *y)
+{
+    *x = ios_move_x;
+    *y = ios_move_y;
 }
 
 void IOS_PostLookInput(float dx, float dy)
@@ -1193,17 +1192,6 @@ int IOS_IsGameplay(void)
     return (gamestate == GS_LEVEL && !menuactive) ? 1 : 0;
 }
 
-int IOS_DebugGameState(void)
-{
-    extern gamestate_t gamestate;
-    return (int)gamestate;
-}
-
-int IOS_DebugMenuActive(void)
-{
-    extern boolean menuactive;
-    return menuactive ? 1 : 0;
-}
 
 void IOS_PostButtonEvent(int button, int pressed)
 {
@@ -1215,6 +1203,14 @@ void IOS_PostButtonEvent(int button, int pressed)
     static event_t ev;
     ev.type = pressed ? ev_joyb_down : ev_joyb_up;
     ev.data1.i = button;
+    D_PostEvent(&ev);
+}
+
+void IOS_PostKeyEvent(int key, int pressed)
+{
+    static event_t ev;
+    ev.type = pressed ? ev_keydown : ev_keyup;
+    ev.data1.i = key;
     D_PostEvent(&ev);
 }
 
