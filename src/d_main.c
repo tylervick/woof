@@ -229,14 +229,39 @@ void D_ProcessEvents (void)
 gamestate_t    wipegamestate = GS_DEMOSCREEN;
 static int     screen_melt = wipe_Melt;
 
+#if TARGET_OS_IOS
+static boolean wipe_in_progress = false;
+static int     wipe_saved_start;
+static int     wipe_saved_type;
+#endif
+
 void D_Display (void)
 {
   static boolean viewactivestate = false;
   static boolean menuactivestate = false;
   static gamestate_t oldgamestate = GS_NONE;
   static boolean borderdrawcount;
+  boolean wipe;
+
+#if TARGET_OS_IOS
+  // Non-blocking wipe: advance one step per frame
+  if (wipe_in_progress)
+  {
+    int nowtime = I_GetTime();
+    int tics = nowtime - wipe_saved_start;
+    fractionaltic = I_GetFracTime();
+    boolean done = wipe_ScreenWipe(wipe_saved_type,
+                                   0, 0, video.width, video.height, tics);
+    wipe_saved_start = nowtime;
+    M_Drawer();
+    I_FinishUpdate();
+    if (done) wipe_in_progress = false;
+    return;
+  }
+#else
   int wipestart;
-  boolean done, wipe;
+  boolean done;
+#endif
 
   if (demobar && PLAYBACK_SKIP)
   {
@@ -387,6 +412,13 @@ void D_Display (void)
   // wipe update
   wipe_EndScreen(0, 0, video.width, video.height);
 
+#if TARGET_OS_IOS
+  // Non-blocking: set up wipe state and return. Subsequent D_Display
+  // calls will advance the wipe one step per frame.
+  wipe_in_progress = true;
+  wipe_saved_type = strictmode ? wipe_Melt : screen_melt;
+  wipe_saved_start = I_GetTime() - 1;
+#else
   wipestart = I_GetTime () - 1;
 
   do
@@ -403,6 +435,7 @@ void D_Display (void)
       I_FinishUpdate();             // page flip or blit buffer
     }
   while (!done);
+#endif
 }
 
 //
@@ -1575,10 +1608,13 @@ void D_SetSavegameDirectory(void)
 #undef SET_DIR
 
 //
-// D_DoomMain
+// D_DoomInit
+//
+// All initialization that D_DoomMain used to do before the game loop.
+// On iOS, the game loop is driven externally by CADisplayLink via WoofIterate().
 //
 
-void D_DoomMain(void)
+void D_DoomInit(void)
 {
   int p;
 
@@ -2447,12 +2483,13 @@ void D_DoomMain(void)
   TryRunTics();
 
   D_StartGameLoop();
+}
 
-#if TARGET_OS_IOS
-  while (!IOS_IsExitRequested())
-#else
+void D_DoomMain(void)
+{
+  D_DoomInit();
+
   for (;;)
-#endif
     {
       // frame syncronous IO operations
       I_StartFrame ();

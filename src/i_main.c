@@ -30,13 +30,15 @@
 #include <locale.h>
 
 #include "config.h"
+#include "d_main.h"
+#include "d_loop.h"
 #include "i_exit.h"
 #include "i_printf.h"
+#include "i_system.h"
+#include "i_video.h"
 #include "m_argv.h"
 
-void D_DoomMain(void);
-
-void WoofStartGame(void)
+void WoofInit(void)
 {
     SDL_SetMainReady();
 
@@ -49,8 +51,26 @@ void WoofStartGame(void)
     I_Signal();
 
     IOS_ResetExitFlag();
-    D_DoomMain();
-    // Returns after game loop breaks on iOS
+    D_DoomInit();
+}
+
+int WoofIterate(void)
+{
+    if (IOS_IsExitRequested())
+        return 1;
+
+    SDL_PumpEvents();
+    I_StartFrame();
+    TryRunTics();
+    if (screenvisible)
+        D_Display();
+
+    return IOS_IsExitRequested() ? 1 : 0;
+}
+
+void WoofQuit(void)
+{
+    I_SafeExit(0);
 }
 
 #else // !TARGET_OS_IOS

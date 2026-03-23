@@ -575,7 +575,9 @@ static void I_GetEvent(void)
 
     I_DelayEvent();
 
-    SDL_PumpEvents();
+#if !TARGET_OS_IOS
+    SDL_PumpEvents();  // on iOS, WoofIterate already pumped
+#endif
 
     while (true)
     {
@@ -904,6 +906,10 @@ void I_FinishUpdate(void)
 
     I_RestoreDiskBackground();
 
+#if TARGET_OS_IOS
+    // CADisplayLink paces frames on iOS — no software limiter needed
+    frametime_start = I_GetTimeUS();
+#else
     if (use_limiter)
     {
         uint64_t target_time = (uint64_t)(1000000.0f / targetrefresh);
@@ -931,6 +937,7 @@ void I_FinishUpdate(void)
     {
         frametime_start = I_GetTimeUS();
     }
+#endif
 
     if (setrefreshneeded)
     {

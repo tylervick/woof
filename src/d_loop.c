@@ -824,6 +824,15 @@ void TryRunTics(void)
     }
 
     // wait for new tics if needed
+#if TARGET_OS_IOS
+    // Non-blocking: CADisplayLink drives frames, so return immediately
+    // if no tics are ready. NetUpdate still processes input/events.
+    if (!PlayersInGame() || lowtic < gametic / ticdup + counts)
+    {
+        NetUpdate();
+        return;
+    }
+#else
     while (!PlayersInGame() || lowtic < gametic / ticdup + counts)
     {
         NetUpdate();
@@ -849,6 +858,7 @@ void TryRunTics(void)
             I_Sleep(1);
         }
     }
+#endif
 
     // run the count * ticdup dics
     while (counts--)
