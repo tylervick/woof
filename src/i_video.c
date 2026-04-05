@@ -25,10 +25,6 @@
 
 #include <SDL3/SDL.h>
 
-#if TARGET_OS_IOS
-#  include "WoofBridge.h"
-#endif
-
 #include <limits.h>
 #include <math.h>
 #include <stdio.h>
@@ -1541,10 +1537,6 @@ static void I_InitGraphicsMode(void)
         I_Error("Error creating window for video startup: %s", SDL_GetError());
     }
     free(title);
-
-#if TARGET_OS_IOS
-    IOS_VideoInitialized();
-#endif
 
     SetWindowPosition();
 
